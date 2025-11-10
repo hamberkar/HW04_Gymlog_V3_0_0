@@ -3,11 +3,11 @@ package com.example.hw04_gymlog_v300.database.entities;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
 
-import com.example.hw04_gymlog_v300.database.GymLogDatabase;
+import com.example.hw04_gymlog_v300.database.AppDatabase;
 
 import java.util.Objects;
 
-@Entity(tableName = GymLogDatabase.USER_TABLE) // This will be red for now
+@Entity(tableName = AppDatabase.USER_TABLE)
 public class User {
 
     @PrimaryKey(autoGenerate = true)
@@ -17,14 +17,11 @@ public class User {
     private String password;
     private boolean isAdmin;
 
-    // Constructor
     public User(String username, String password) {
         this.username = username;
         this.password = password;
-        this.isAdmin = false; // Default to false
+        this.isAdmin = false;
     }
-
-    // --- Getters and Setters ---
 
     public int getId() {
         return id;
@@ -57,8 +54,6 @@ public class User {
     public void setAdmin(boolean admin) {
         isAdmin = admin;
     }
-
-    // --- Equals and HashCode ---
 
     @Override
     public boolean equals(Object o) {

@@ -55,6 +55,7 @@ public class LoginActivity extends AppCompatActivity {
                     SharedPreferences.Editor editor = sharedPreferences.edit();
                     editor.putInt(getString(R.string.preference_user_id_key), user.getId());
                     editor.apply();
+
                     Intent intent = MainActivity.mainActivityIntentFactory(getApplicationContext(), user.getId());
                     startActivity(intent);
                 } else {

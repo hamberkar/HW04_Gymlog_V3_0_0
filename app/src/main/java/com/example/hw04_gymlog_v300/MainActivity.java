@@ -5,7 +5,6 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.text.method.ScrollingMovementMethod;
 import android.util.Log;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -15,14 +14,16 @@ import android.view.View;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hw04_gymlog_v300.database.GymLogRepository;
 import com.example.hw04_gymlog_v300.database.entities.GymLog;
 import com.example.hw04_gymlog_v300.database.entities.User;
 import com.example.hw04_gymlog_v300.databinding.ActivityMainBinding;
-
-import java.util.ArrayList;
-import java.util.Locale;
+import com.example.hw04_gymlog_v300.viewmodels.GymLogAdapter;
+import com.example.hw04_gymlog_v300.viewmodels.GymLogViewModel;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -38,6 +39,9 @@ public class MainActivity extends AppCompatActivity {
     private int mLoggedInUserId = LOGGED_OUT;
     private User mUser;
 
+    private GymLogViewModel mGymLogViewModel;
+    private GymLogAdapter mAdapter;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -45,33 +49,35 @@ public class MainActivity extends AppCompatActivity {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        mRepository = GymLogRepository.getRepository(getApplication());
+
         loginUser();
 
         if (mLoggedInUserId == LOGGED_OUT) {
             Intent intent = LoginActivity.loginIntentFactory(getApplicationContext());
             startActivity(intent);
+            finish();
+            return;
         }
 
-        mRepository = GymLogRepository.getRepository(getApplication());
-        binding.logDisplayTextView.setMovementMethod(new ScrollingMovementMethod());
+        RecyclerView recyclerView = binding.logDisplayRecyclerView;
+        mAdapter = new GymLogAdapter(new GymLogAdapter.GymLogDiff());
+        recyclerView.setAdapter(mAdapter);
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+
+        mGymLogViewModel = new ViewModelProvider(this).get(GymLogViewModel.class);
+
+        mGymLogViewModel.getAllLogsByUserId(mLoggedInUserId).observe(this, logs -> {
+            mAdapter.submitList(logs);
+        });
 
         binding.logButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 getInformationFromDisplay();
                 insertGymLogRecord();
-                updateDisplay();
             }
         });
-
-        updateDisplay();
-    }
-    private void updateSharedPreference() {
-        SharedPreferences sharedPreferences = getApplicationContext().getSharedPreferences(
-                getString(R.string.preference_file_key), Context.MODE_PRIVATE);
-        SharedPreferences.Editor editor = sharedPreferences.edit();
-        editor.putInt(getString(R.string.preference_user_id_key), mLoggedInUserId);
-        editor.apply();
     }
 
     @Override
@@ -122,8 +128,6 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        // We are logged in, either from Intent or SharedPreferences
-        // Call this to re-save the value in case it only came from the Intent
         updateSharedPreference();
 
         LiveData<User> userObserver = mRepository.getUserById(mLoggedInUserId);
@@ -133,6 +137,14 @@ public class MainActivity extends AppCompatActivity {
                 invalidateOptionsMenu();
             }
         });
+    }
+
+    private void updateSharedPreference() {
+        SharedPreferences sharedPreferences = getApplicationContext().getSharedPreferences(
+                getString(R.string.preference_file_key), Context.MODE_PRIVATE);
+        SharedPreferences.Editor editor = sharedPreferences.edit();
+        editor.putInt(getString(R.string.preference_user_id_key), mLoggedInUserId);
+        editor.apply();
     }
 
     private void logout() {
@@ -171,7 +183,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         GymLog log = new GymLog(mExercise, mReps, mWeight, mLoggedInUserId);
-        mRepository.insert(log);
+        mGymLogViewModel.insert(log);
     }
 
     private void getInformationFromDisplay() {
@@ -190,20 +202,5 @@ public class MainActivity extends AppCompatActivity {
             Log.d(TAG, "Error reading value from reps Edit text");
             mReps = 0;
         }
-    }
-
-    private void updateDisplay() {
-        ArrayList<GymLog> allLogs = mRepository.getAllLogsByUserId(mLoggedInUserId);
-
-        if (allLogs.isEmpty()) {
-            binding.logDisplayTextView.setText("nothing to show\ntime to hit the gym");
-            return;
-        }
-
-        StringBuilder sb = new StringBuilder();
-        for (GymLog log : allLogs) {
-            sb.append(log);
-        }
-        binding.logDisplayTextView.setText(sb.toString());
     }
 }

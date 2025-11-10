@@ -20,24 +20,27 @@ import java.util.concurrent.Executors;
 
 @TypeConverters({LocalDateTypeConverter.class})
 @Database(entities = {GymLog.class, User.class}, version = 3, exportSchema = false)
-public abstract class GymLogDatabase extends RoomDatabase {
+public abstract class AppDatabase extends RoomDatabase {
 
     public static final String DATABASE_NAME = "gym_log_database";
     public static final String GYM_LOG_TABLE = "gym_log_table";
     public static final String USER_TABLE = "user_table";
-    private static volatile GymLogDatabase INSTANCE;
+
+    private static volatile AppDatabase INSTANCE;
+
     private static final int NUMBER_OF_THREADS = 4;
-    static final ExecutorService databaseWriteExecutor = Executors.newFixedThreadPool(NUMBER_OF_THREADS);
+    static final ExecutorService databaseWriteExecutor =
+            Executors.newFixedThreadPool(NUMBER_OF_THREADS);
 
     public abstract GymLogDAO gymLogDAO();
     public abstract UserDAO userDAO();
 
-    static GymLogDatabase getDatabase(final Context context) {
+    public static AppDatabase getDatabase(final Context context) {
         if (INSTANCE == null) {
-            synchronized (GymLogDatabase.class) {
+            synchronized (AppDatabase.class) {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
-                                    GymLogDatabase.class, DATABASE_NAME)
+                                    AppDatabase.class, DATABASE_NAME)
                             .fallbackToDestructiveMigration()
                             .addCallback(addDefaultValues)
                             .build();
@@ -46,7 +49,6 @@ public abstract class GymLogDatabase extends RoomDatabase {
         }
         return INSTANCE;
     }
-
 
     private static final RoomDatabase.Callback addDefaultValues = new RoomDatabase.Callback() {
         @Override

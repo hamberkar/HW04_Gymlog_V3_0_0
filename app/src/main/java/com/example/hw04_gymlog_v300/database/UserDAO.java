@@ -20,15 +20,15 @@ public interface UserDAO {
     @Delete
     void delete(User user);
 
-    @Query("DELETE FROM " + GymLogDatabase.USER_TABLE)
+    @Query("DELETE FROM " + AppDatabase.USER_TABLE)
     void deleteAll();
 
-    @Query("SELECT * FROM " + GymLogDatabase.USER_TABLE + " ORDER BY username ASC")
+    @Query("SELECT * FROM " + AppDatabase.USER_TABLE + " ORDER BY username ASC")
     LiveData<List<User>> getAllUsers();
 
-    @Query("SELECT * FROM " + GymLogDatabase.USER_TABLE + " WHERE username = :username")
+    @Query("SELECT * FROM " + AppDatabase.USER_TABLE + " WHERE username = :username")
     LiveData<User> getUserByUsername(String username);
 
-    @Query("SELECT * FROM " + GymLogDatabase.USER_TABLE + " WHERE id = :userId")
+    @Query("SELECT * FROM " + AppDatabase.USER_TABLE + " WHERE id = :userId")
     LiveData<User> getUserById(int userId);
 }

@@ -21,7 +21,7 @@ public class GymLogRepository {
     private static GymLogRepository repository;
 
     private GymLogRepository(Application application) {
-        GymLogDatabase db = GymLogDatabase.getDatabase(application);
+        AppDatabase db = AppDatabase.getDatabase(application);
         mGymLogDAO = db.gymLogDAO();
         mUserDAO = db.userDAO();
     }
@@ -31,7 +31,7 @@ public class GymLogRepository {
             return repository;
         }
 
-        Future<GymLogRepository> future = GymLogDatabase.databaseWriteExecutor.submit(
+        Future<GymLogRepository> future = AppDatabase.databaseWriteExecutor.submit(
                 new Callable<GymLogRepository>() {
                     @Override
                     public GymLogRepository call() throws Exception {
@@ -52,18 +52,27 @@ public class GymLogRepository {
 
 
     public void insert(GymLog gymLog) {
-        GymLogDatabase.databaseWriteExecutor.execute(() -> {
+        AppDatabase.databaseWriteExecutor.execute(() -> {
             mGymLogDAO.insert(gymLog);
         });
     }
 
     public void insert(User... users) {
-        GymLogDatabase.databaseWriteExecutor.execute(() -> {
+        AppDatabase.databaseWriteExecutor.execute(() -> {
             mUserDAO.insert(users);
         });
     }
+
+    public LiveData<User> getUserByUsername(String username) {
+        return mUserDAO.getUserByUsername(username);
+    }
+
+    public LiveData<User> getUserById(int userId) {
+        return mUserDAO.getUserById(userId);
+    }
+
     public ArrayList<GymLog> getAllLogsByUserId(int loggedInUserId) {
-        Future<List<GymLog>> future = GymLogDatabase.databaseWriteExecutor.submit(
+        Future<List<GymLog>> future = AppDatabase.databaseWriteExecutor.submit(
                 new Callable<List<GymLog>>() {
                     @Override
                     public List<GymLog> call() throws Exception {
@@ -81,30 +90,7 @@ public class GymLogRepository {
         return null;
     }
 
-    public LiveData<User> getUserByUsername(String username) {
-        return mUserDAO.getUserByUsername(username);
-    }
-
-    public LiveData<User> getUserById(int userId) {
-        return mUserDAO.getUserById(userId);
-    }
-
-    public ArrayList<GymLog> getAllLogs() {
-        Future<List<GymLog>> future = GymLogDatabase.databaseWriteExecutor.submit(
-                new Callable<List<GymLog>>() {
-                    @Override
-                    public List<GymLog> call() throws Exception {
-                        return mGymLogDAO.getAllRecords();
-                    }
-                }
-        );
-
-        try {
-            return new ArrayList<>(future.get());
-        } catch (ExecutionException | InterruptedException e) {
-            Log.e(MainActivity.TAG, "Problem when getting all gym logs", e);
-            e.printStackTrace();
-        }
-        return null;
+    public LiveData<List<GymLog>> getAllLogsByUserIdLiveData(int userId) {
+        return mGymLogDAO.getRecordsByUserIdLiveData(userId);
     }
 }
