@@ -18,7 +18,7 @@ import java.util.Locale;
 public class MainActivity extends AppCompatActivity {
 
     private ActivityMainBinding binding;
-    private static final String TAG = "DAC_GYM_LOG";
+    public static final String TAG = "DAC_GYM_LOG";
 
     private String mExercise = "";
     private double mWeight = 0.0;
