@@ -1,12 +1,11 @@
 package com.example.hw04_gymlog_v300.database.entities;
 
-import androidx.annotation.NonNull;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
 
 import com.example.hw04_gymlog_v300.database.GymLogDatabase;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Objects;
 
 @Entity(tableName = GymLogDatabase.GYM_LOG_TABLE)
@@ -21,25 +20,28 @@ public class GymLog {
 
     private int reps;
 
-    private LocalDate date;
+    private LocalDateTime date;
 
-    public GymLog(String exercise, int reps, double weight) {
+    private int userId;
+
+    public GymLog(String exercise, int reps, double weight, int userId) {
         this.exercise = exercise;
         this.reps = reps;
         this.weight = weight;
-        date = LocalDate.now();
+        this.userId = userId;
+        date = LocalDateTime.now();
     }
 
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         GymLog gymLog = (GymLog) o;
-        return Double.compare(weight, gymLog.weight) == 0 && reps == gymLog.reps && Objects.equals(id, gymLog.id) && Objects.equals(exercise, gymLog.exercise) && Objects.equals(date, gymLog.date);
+        return Double.compare(weight, gymLog.weight) == 0 && reps == gymLog.reps && userId == gymLog.userId && Objects.equals(id, gymLog.id) && Objects.equals(exercise, gymLog.exercise) && Objects.equals(date, gymLog.date);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, exercise, weight, reps, date);
+        return Objects.hash(id, exercise, weight, reps, date, userId);
     }
 
     public Integer getId() {
@@ -74,11 +76,18 @@ public class GymLog {
         this.weight = weight;
     }
 
-    public LocalDate getDate() {
+    public LocalDateTime getDate() {
         return date;
     }
 
-    public void setDate(LocalDate date) {
+    public void setDate(LocalDateTime date) {
         this.date = date;
+    }
+    public int getUserId() {
+        return userId;
+    }
+
+    public void setUserId(int userId) {
+        this.userId = userId;
     }
 }

@@ -1,78 +1,209 @@
 package com.example.hw04_gymlog_v300;
 
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.method.ScrollingMovementMethod;
 import android.util.Log;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 
-import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.LiveData;
 
+import com.example.hw04_gymlog_v300.database.GymLogRepository;
+import com.example.hw04_gymlog_v300.database.entities.GymLog;
+import com.example.hw04_gymlog_v300.database.entities.User;
 import com.example.hw04_gymlog_v300.databinding.ActivityMainBinding;
 
+import java.util.ArrayList;
 import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
-    private ActivityMainBinding binding;
+    public static final String MAIN_ACTIVITY_USER_ID = "com.example.hw04_gymlog_v300.MAIN_ACTIVITY_USER_ID";
+    public static final int LOGGED_OUT = -1;
     public static final String TAG = "DAC_GYM_LOG";
 
+    private ActivityMainBinding binding;
     private String mExercise = "";
     private double mWeight = 0.0;
     private int mReps = 0;
+    private GymLogRepository mRepository;
+    private int mLoggedInUserId = LOGGED_OUT;
+    private User mUser;
 
     @Override
-    protected void onCreate(Bundle savedInstanceState){
+    protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        loginUser();
+
+        if (mLoggedInUserId == LOGGED_OUT) {
+            Intent intent = LoginActivity.loginIntentFactory(getApplicationContext());
+            startActivity(intent);
+        }
+
+        mRepository = GymLogRepository.getRepository(getApplication());
         binding.logDisplayTextView.setMovementMethod(new ScrollingMovementMethod());
 
         binding.logButton.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onClick(View v){
+            public void onClick(View v) {
                 getInformationFromDisplay();
+                insertGymLogRecord();
                 updateDisplay();
             }
         });
 
+        updateDisplay();
+    }
+    private void updateSharedPreference() {
+        SharedPreferences sharedPreferences = getApplicationContext().getSharedPreferences(
+                getString(R.string.preference_file_key), Context.MODE_PRIVATE);
+        SharedPreferences.Editor editor = sharedPreferences.edit();
+        editor.putInt(getString(R.string.preference_user_id_key), mLoggedInUserId);
+        editor.apply();
     }
 
-    private void getInformationFromDisplay(){
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        MenuInflater inflater = getMenuInflater();
+        inflater.inflate(R.menu.log_out_menu, menu);
+        return true;
+    }
 
+    @Override
+    public boolean onPrepareOptionsMenu(Menu menu) {
+        MenuItem item = menu.findItem(R.id.log_out_menu_item);
+
+        if (mUser != null) {
+            item.setTitle(mUser.getUsername());
+        } else {
+            item.setTitle("Logged Out");
+        }
+        item.setVisible(true);
+
+        item.setOnMenuItemClickListener(new MenuItem.OnMenuItemClickListener() {
+            @Override
+            public boolean onMenuItemClick(MenuItem item) {
+                showLogoutDialog();
+                return true;
+            }
+        });
+        return true;
+    }
+
+    public static Intent mainActivityIntentFactory(Context context, int userId) {
+        Intent intent = new Intent(context, MainActivity.class);
+        intent.putExtra(MAIN_ACTIVITY_USER_ID, userId);
+        return intent;
+    }
+
+    private void loginUser() {
+        SharedPreferences sharedPreferences = getApplicationContext().getSharedPreferences(
+                getString(R.string.preference_file_key), Context.MODE_PRIVATE);
+
+        mLoggedInUserId = sharedPreferences.getInt(getString(R.string.preference_user_id_key), LOGGED_OUT);
+
+        if (mLoggedInUserId == LOGGED_OUT) {
+            mLoggedInUserId = getIntent().getIntExtra(MAIN_ACTIVITY_USER_ID, LOGGED_OUT);
+        }
+
+        if (mLoggedInUserId == LOGGED_OUT) {
+            return;
+        }
+
+        // We are logged in, either from Intent or SharedPreferences
+        // Call this to re-save the value in case it only came from the Intent
+        updateSharedPreference();
+
+        LiveData<User> userObserver = mRepository.getUserById(mLoggedInUserId);
+        userObserver.observe(this, user -> {
+            if (user != null) {
+                mUser = user;
+                invalidateOptionsMenu();
+            }
+        });
+    }
+
+    private void logout() {
+        mLoggedInUserId = LOGGED_OUT;
+        updateSharedPreference();
+        getIntent().putExtra(MAIN_ACTIVITY_USER_ID, LOGGED_OUT);
+
+        Intent intent = LoginActivity.loginIntentFactory(getApplicationContext());
+        startActivity(intent);
+    }
+
+    private void showLogoutDialog() {
+        AlertDialog.Builder alertBuilder = new AlertDialog.Builder(MainActivity.this);
+        alertBuilder.setTitle("Log Out");
+        alertBuilder.setMessage("Log Out?");
+
+        alertBuilder.setPositiveButton("Log Out", new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                logout();
+            }
+        });
+
+        alertBuilder.setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                dialog.dismiss();
+            }
+        });
+
+        alertBuilder.create().show();
+    }
+
+    private void insertGymLogRecord() {
+        if (mExercise.isEmpty()) {
+            return;
+        }
+        GymLog log = new GymLog(mExercise, mReps, mWeight, mLoggedInUserId);
+        mRepository.insert(log);
+    }
+
+    private void getInformationFromDisplay() {
         mExercise = binding.exerciseInputEditText.getText().toString();
 
-        try{
+        try {
             mWeight = Double.parseDouble(binding.weightInputEditText.getText().toString());
         } catch (NumberFormatException e) {
-            Log.d(TAG, "Error reading value from reps Edit text");
+            Log.d(TAG, "Error reading value from weight Edit text");
             mWeight = 0.0;
         }
 
         try {
             mReps = Integer.parseInt(binding.repInputEditText.getText().toString());
-        } catch (NumberFormatException e){
+        } catch (NumberFormatException e) {
             Log.d(TAG, "Error reading value from reps Edit text");
             mReps = 0;
         }
-
     }
 
-    private void updateDisplay(){
-        String currentInfo = binding.logDisplayTextView.getText().toString();
-        String newEntry = String.format(Locale.US,
-                "Exercise: %s\nWeight: %.2f\nReps: %d\n====================\n",
-                mExercise, mWeight, mReps);
+    private void updateDisplay() {
+        ArrayList<GymLog> allLogs = mRepository.getAllLogsByUserId(mLoggedInUserId);
 
-        String newDisplayText = newEntry + currentInfo;
+        if (allLogs.isEmpty()) {
+            binding.logDisplayTextView.setText("nothing to show\ntime to hit the gym");
+            return;
+        }
 
-        binding.logDisplayTextView.setText(newDisplayText);
+        StringBuilder sb = new StringBuilder();
+        for (GymLog log : allLogs) {
+            sb.append(log);
+        }
+        binding.logDisplayTextView.setText(sb.toString());
     }
-
-
 }

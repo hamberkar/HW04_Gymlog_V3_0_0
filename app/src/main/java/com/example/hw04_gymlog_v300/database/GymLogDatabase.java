@@ -7,24 +7,30 @@ import androidx.annotation.NonNull;
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
+import androidx.room.TypeConverters;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.example.hw04_gymlog_v300.MainActivity;
 import com.example.hw04_gymlog_v300.database.entities.GymLog;
+import com.example.hw04_gymlog_v300.database.entities.User;
+import com.example.hw04_gymlog_v300.database.typeconverters.LocalDateTypeConverter;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-@Database(entities = {GymLog.class}, version = 1, exportSchema = false)
+@TypeConverters({LocalDateTypeConverter.class})
+@Database(entities = {GymLog.class, User.class}, version = 3, exportSchema = false)
 public abstract class GymLogDatabase extends RoomDatabase {
 
     public static final String DATABASE_NAME = "gym_log_database";
     public static final String GYM_LOG_TABLE = "gym_log_table";
+    public static final String USER_TABLE = "user_table";
     private static volatile GymLogDatabase INSTANCE;
     private static final int NUMBER_OF_THREADS = 4;
     static final ExecutorService databaseWriteExecutor = Executors.newFixedThreadPool(NUMBER_OF_THREADS);
 
     public abstract GymLogDAO gymLogDAO();
+    public abstract UserDAO userDAO();
 
     static GymLogDatabase getDatabase(final Context context) {
         if (INSTANCE == null) {
@@ -48,8 +54,18 @@ public abstract class GymLogDatabase extends RoomDatabase {
             super.onCreate(db);
             databaseWriteExecutor.execute(() -> {
                 Log.i(MainActivity.TAG, "Database created");
+
+                UserDAO dao = INSTANCE.userDAO();
+
+                dao.deleteAll();
+
+                User admin = new User("admin1", "admin1");
+                admin.setAdmin(true);
+                dao.insert(admin);
+
+                User testUser = new User("testuser1", "testuser1");
+                dao.insert(testUser);
             });
         }
-
     };
 }
